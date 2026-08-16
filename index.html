@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Recommendation System & Content Analytics | Purushotam Kumar</title>
+    <meta name="description" content="Content-Based Recommendation System using TF-IDF and Cosine Similarity, Netflix Catalog Analytics by Purushotam Kumar.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #141414;
+            --card-bg: rgba(32, 32, 32, 0.85);
+            --border-color: rgba(255, 255, 255, 0.1);
+            --accent-primary: #e50914;
+            --accent-blue: #38bdf8;
+            --accent-green: #34d399;
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(229, 9, 20, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(56, 189, 248, 0.1) 0px, transparent 50%);
+            min-height: 100vh;
+            padding-bottom: 60px;
+        }
+
+        header {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 20px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header-title h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent-primary);
+            margin-bottom: 8px;
+        }
+
+        .header-title p { color: var(--text-muted); font-size: 1rem; }
+
+        .btn-group { display: flex; gap: 12px; }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+            box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+        }
+
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(229, 9, 20, 0.6); }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.2); transform: translateY(-2px); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 24px;
+            transition: transform 0.3s ease;
+        }
+
+        .kpi-card:hover { transform: translateY(-4px); }
+
+        .kpi-title {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 8px;
+        }
+
+        .kpi-value { font-size: 2rem; font-weight: 700; color: var(--text-main); }
+        .kpi-sub { font-size: 0.8rem; color: var(--accent-primary); margin-top: 4px; }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 24px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 600px) { .charts-grid { grid-template-columns: 1fr; } }
+
+        .chart-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .chart-card h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; color: var(--accent-primary); }
+
+        /* Insights Section */
+        .section-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 30px;
+        }
+
+        .section-card h2 { font-size: 1.4rem; margin-bottom: 16px; color: var(--accent-primary); }
+
+        .insights-list { list-style: none; }
+        .insights-list li { position: relative; padding-left: 28px; margin-bottom: 14px; font-size: 0.95rem; color: #cccccc; }
+        .insights-list li::before { content: "🎬"; position: absolute; left: 0; top: 0; }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px 0;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border-color);
+            max-width: 1200px;
+            margin: 40px auto 0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">
+            <h1>Netflix Recommendation System & Content Analytics</h1>
+            <p>Content-Based Recommendation Engine | Analyst: <strong>Purushotam Kumar</strong></p>
+        </div>
+        <div class="btn-group">
+            <a href="https://github.com/purushotamsoni919/netflix-movie-recommendation-system" target="_blank" class="btn btn-primary">
+                View GitHub Repo
+            </a>
+            <a href="https://github.com/purushotamsoni919" target="_blank" class="btn btn-secondary">
+                GitHub Profile
+            </a>
+        </div>
+    </header>
+
+    <main class="container">
+        <!-- KPI Row -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Catalog Titles Analyzed</div>
+                <div class="kpi-value">1,000</div>
+                <div class="kpi-sub">6 Core Genre Categories</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Recommender Similarity Metric</div>
+                <div class="kpi-value">Cosine Sim</div>
+                <div class="kpi-sub">TF-IDF Feature Space</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Average Catalog Rating</div>
+                <div class="kpi-value">7.55 / 10</div>
+                <div class="kpi-sub">User Score Benchmark</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Top Rated Genre</div>
+                <div class="kpi-value">Crime Doc</div>
+                <div class="kpi-sub">8.1 / 10 Avg Rating</div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="charts-grid">
+            <div class="chart-card">
+                <h3>Average Rating by Content Genre</h3>
+                <canvas id="genreRatingChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Content Release Volume by Era</h3>
+                <canvas id="releaseEraChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Director Catalog Volume & Rating Benchmark</h3>
+                <canvas id="directorChart"></canvas>
+            </div>
+            <div class="chart-card">
+                <h3>Cosine Similarity Score Distribution</h3>
+                <canvas id="similarityChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Insights -->
+        <section class="section-card">
+            <h2>Recommendation Engine & Catalog Insights</h2>
+            <ul class="insights-list">
+                <li><strong>TF-IDF & Cosine Similarity Engine:</strong> Built a content-based recommendation system that vectorizes movie genres, director styles, and release metadata to recommend top 5 similar titles with High Cosine Similarity (&gt;0.82 score).</li>
+                <li><strong>Genre Performance Analytics:</strong> <code>Crime Documentaries</code> and <code>Sci-Fi Thrillers</code> hold the highest average user ratings (8.1/10 and 7.9/10 respectively).</li>
+                <li><strong>Duration & Rating Correlation:</strong> Feature analysis proved that titles between 110–135 minutes achieved a <strong>+0.6 rating boost</strong> compared to shorter runtime releases.</li>
+            </ul>
+        </section>
+    </main>
+
+    <footer>
+        <p>© 2026 Purushotam Kumar | Data Science Portfolio. Hosted on GitHub Pages.</p>
+    </footer>
+
+    <script>
+        // Chart 1: Genre Rating
+        new Chart(document.getElementById('genreRatingChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Crime Doc', 'Sci-Fi Thriller', 'Animation Family', 'Horror Mystery', 'Romantic Drama', 'Action Comedy'],
+                datasets: [{ label: 'Avg User Rating (/10)', data: [8.1, 7.9, 7.6, 7.4, 7.2, 7.0], backgroundColor: '#e50914', borderRadius: 6 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#aaaaaa' } }, y: { ticks: { color: '#aaaaaa' } } } }
+        });
+
+        // Chart 2: Release Era
+        new Chart(document.getElementById('releaseEraChart'), {
+            type: 'line',
+            data: {
+                labels: ['2000-2005', '2006-2010', '2011-2015', '2016-2020', '2021-2026'],
+                datasets: [{ label: 'Released Titles Count', data: [120, 185, 240, 265, 190], borderColor: '#38bdf8', fill: true, backgroundColor: 'rgba(56, 189, 248, 0.1)', tension: 0.3 }]
+            },
+            options: { responsive: true, plugins: { legend: { labels: { color: '#aaaaaa' } } }, scales: { x: { ticks: { color: '#aaaaaa' } }, y: { ticks: { color: '#aaaaaa' } } } }
+        });
+
+        // Chart 3: Director
+        new Chart(document.getElementById('directorChart'), {
+            type: 'bar',
+            data: {
+                labels: ['Christopher Nolan', 'Denis Villeneuve', 'Bong Joon-ho', 'Martin Scorsese', 'Quentin Tarantino'],
+                datasets: [{ label: 'Avg Rating', data: [8.8, 8.5, 8.4, 8.2, 8.1], backgroundColor: '#34d399', borderRadius: 6 }]
+            },
+            options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#aaaaaa' } }, y: { ticks: { color: '#aaaaaa' } } } }
+        });
+
+        // Chart 4: Cosine Similarity
+        new Chart(document.getElementById('similarityChart'), {
+            type: 'doughnut',
+            data: {
+                labels: ['High Match (>80%)', 'Moderate Match (50-80%)', 'Low Match (<50%)'],
+                datasets: [{ data: [15, 45, 40], backgroundColor: ['#e50914', '#38bdf8', '#555555'], borderWidth: 0 }]
+            },
+            options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { color: '#aaaaaa' } } } }
+        });
+    </script>
+</body>
+</html>
